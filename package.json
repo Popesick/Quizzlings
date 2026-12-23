@@ -1,0 +1,1 @@
+{"type":"module","name":"quizzlings","private":true,"scripts":{"test":"node tools/test.js","build":"node tools/pwa.js && node tools/bundle.js"}}

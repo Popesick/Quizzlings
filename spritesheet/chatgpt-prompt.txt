@@ -1,0 +1,19 @@
+Gestalte die Figuren in diesem Bild für mein Spiel neu. Die neue Figur ist: [HIER BESCHREIBEN oder Foto anhängen, z. B. "die Person auf dem zweiten Bild als Pixelfigur"].
+
+Aufbau wie in der Vorlage: 4 Spalten x 4 Zeilen, genau 16 Bilder, jede Pose bleibt an ihrem Platz. Nichts weglassen, nichts hinzufügen.
+
+Zeile 1: gehen | fallen, Arme oben | mit Schirm schweben | an einer Wand rechts hochklettern
+Zeile 2: Arme zur Seite, versperrt den Weg | baut Stufen | gräbt waagerecht nach rechts | Spitzhacke
+Zeile 3: gräbt nach unten | zuckt mit den Schultern | erschrickt | jubelt
+Zeile 4: liegt platt am Boden | versinkt im Wasser, nur der Oberkörper ist zu sehen | Ausgangstür | offene Falltür
+
+Regeln:
+- In allen Bildern dieselbe Figur: gleiche Farben, gleiche Größe, gleiche Proportionen.
+- Blick nach rechts, Füße auf derselben Höhe wie in der Vorlage.
+- Pixel-Art mit klaren Kanten und kräftigen Farben. Die Figur ist im Spiel sehr klein.
+- Werkzeuge dürfen zur Figur passen (z. B. Laptop, Kaffeetasse, Lupe).
+- Rund um jede Figur bleibt Platz, nichts berührt das Nachbarfeld.
+
+Hintergrund: überall einfarbig Magenta #FF00FF. Kein Schwarz, kein Karomuster, keine Schatten, keine Linien, keine Schrift. Magenta und Pink nicht in der Figur verwenden.
+
+Gib das Ergebnis als PNG im Querformat aus.

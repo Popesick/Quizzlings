@@ -1,0 +1,7 @@
+[
+  { "name": "Pubquizmaster", "src": "data/sprites/pubquizmaster.png" },
+  { "name": "Pubquizmaster-Assistentin", "src": "data/sprites/assistentin.png" },
+  { "name": "Pubquizmaster-Azubi", "src": "data/sprites/azubi.png" },
+  { "name": "Woody", "src": "data/sprites/woody.png" },
+  { "name": "Rocky", "src": "data/sprites/rocky.png" }
+]

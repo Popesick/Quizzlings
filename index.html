@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Quizzlings</title>
+<meta name="claude:search" content="Quizzlings ist ein Rätselspiel im Browser nach Art von Lemmings: Kleine Pixelfiguren mit Fragezeichen-Locke laufen stur geradeaus, und man rettet sie mit acht Fähigkeiten wie Graben, Bauen und Blockieren. 138 Level auf 103 Pixel-Art-Karten, mit Zoom, Minimap, Musik und Touch-Steuerung. Puzzle game, retro, C64 style.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d3b45">
+<!-- app -->
+<meta name="description" content="Quizzlings: Rätselspiel in Pixel-Art mit 138 Leveln. Läuft im Browser und als App, auch offline.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quizzlings">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<!-- /app -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&amp;family=Jersey+10&amp;display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="menu">
+<div id="game">
+  <header id="top">
+    <h2 id="t-name"></h2>
+    <div class="stat red" title="Aktiv im Feld"><span>Im Feld</span><b id="t-active">0</b></div>
+    <div class="stat green" title="Gerettet / nächstes Ziel"><span>Gerettet</span><b id="t-saved">0</b><i id="t-stars"></i></div>
+    <div class="stat gem" title="Eingesammelte Diamanten" hidden><span>Diamanten</span><b id="t-gems"></b></div>
+    <div class="stat" title="Restzeit"><span>Zeit</span><b id="t-time">0:00</b></div>
+    <div class="group zoom"><button id="zout" data-i="minus" aria-label="Herauszoomen"></button><button id="zfit" data-i="fit" aria-label="Zoom einpassen" title="Einpassen, 2x, Übersicht (0)"></button><button id="zin" data-i="plus" aria-label="Hineinzoomen"></button></div>
+    <div class="group"><button class="speed top" title="Geschwindigkeit (F)" aria-label="Geschwindigkeit">1x</button><button id="music" title="Musik (S)" aria-label="Musik"></button><button id="menu" data-i="menu" title="Menü (Esc)" aria-label="Menü"></button></div>
+  </header>
+  <main id="view"><canvas id="field" aria-label="Spielfeld"></canvas><p id="pausetag" class="tag" hidden>Pause</p><p id="nuketag" class="tag hot" hidden>Nochmal tippen: alle sprengen</p></main>
+  <footer id="dock">
+    <div class="rr" title="Release Rate (+/−)"><button id="rrdown" data-i="minus" aria-label="Release Rate senken"></button><div><b id="rr">50</b><small id="rrmin"></small></div><button id="rrup" data-i="plus" aria-label="Release Rate erhöhen"></button></div>
+    <div id="skills"></div>
+    <div class="ctl"><button id="filter" title="Nur Links-/Rechtsläufer (Shift + Pfeil)"></button><button class="speed low" aria-label="Geschwindigkeit">1x</button><button id="pause" data-i="pause" title="Pause (P)" aria-label="Pause"></button><button id="nuke" data-i="nuke" title="Nuke: doppelt klicken" aria-label="Nuke, doppelt tippen"></button></div>
+    <div class="mini"><canvas id="minimap" aria-label="Minimap"></canvas><button id="maptoggle" data-i="map" aria-label="Minimap ein- oder ausklappen"></button></div>
+  </footer>
+</div>
+
+<section class="screen" id="scr-menu">
+  <h1 class="sr">Quizzlings</h1>
+  <nav><button class="main" id="m-play" data-focus>Spielen</button><button id="m-levels">Level</button><button id="m-juke">Jukebox</button><button id="m-options">Optionen</button><button id="m-info">Steuerung</button></nav>
+</section>
+
+<section class="screen" id="scr-levels" hidden>
+  <div class="page"><header><button class="back" data-i="left" aria-label="Zurück"></button><h2>Level</h2></header>
+    <div id="tabs" role="tablist" aria-label="Schwierigkeit"></div>
+    <div id="levels"></div>
+    <form id="codeform"><label for="code">Level-Code</label><input id="code" name="levelcode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"><button class="main">Öffnen</button><p id="codemsg" role="status"></p></form>
+  </div>
+</section>
+
+<section class="screen" id="scr-brief" hidden>
+  <div class="page brief"><canvas id="b-map" aria-label="Kartenvorschau"></canvas>
+    <header><button class="back" data-to="levels" data-i="left" aria-label="Zurück zur Levelauswahl"></button><div><h2 id="b-title"></h2><p id="b-sub"></p></div></header>
+    <p id="b-hint"></p><p id="b-gems"></p>
+    <dl id="b-facts"></dl>
+    <div class="two"><div><h3>Rettungsziel</h3><ul id="b-goals"></ul></div><div><h3>Skills</h3><ul id="b-skills"></ul></div></div>
+    <div class="row"><button class="main" id="b-go" data-focus>Los geht’s</button><p id="b-best"></p></div>
+  </div>
+</section>
+
+<section class="screen over" id="scr-pause" hidden>
+  <div class="box"><h2 id="p-title"></h2><button class="main" id="p-resume" data-focus>Weiterspielen</button><button id="p-restart">Neu starten</button><button id="p-levels">Levelauswahl</button><button id="p-info">Steuerung</button>
+    <button id="p-options">Optionen</button><button class="toggle" id="p-edge">Scrollen am Bildrand (Maus)</button></div>
+</section>
+
+<section class="screen over" id="scr-result" hidden>
+  <div class="box"><h2 id="r-title"></h2><div id="r-stars"></div><p class="big" id="r-count"></p><p id="r-goal"></p><p id="r-new"></p><button class="main" id="r-next">Nächstes Level</button><button id="r-again">Nochmal</button><button id="r-levels">Levelauswahl</button></div>
+</section>
+
+<section class="screen" id="scr-jukebox" hidden>
+  <div class="page"><header><button class="back" data-i="left" aria-label="Zurück"></button><h2>Jukebox</h2></header>
+    <div class="row"><button class="main" id="j-all">Alle abspielen</button><button class="toggle" id="j-shuffle">Zufällig</button></div>
+    <ol id="tracks"></ol></div>
+</section>
+
+<section class="screen" id="scr-options" hidden>
+  <div class="page"><header><button class="back" data-i="left" aria-label="Zurück"></button><h2>Optionen</h2></header>
+    <h3>Ton</h3>
+    <div class="sound"><button class="toggle" id="o-music">Musik</button><label for="o-musicvol">Lautstärke</label><input type="range" id="o-musicvol" min="0" max="100" step="5"><output id="o-musicval" for="o-musicvol"></output></div>
+    <div class="sound"><button class="toggle" id="o-sfx">Soundeffekte</button><label for="o-sfxvol">Lautstärke</label><input type="range" id="o-sfxvol" min="0" max="100" step="5"><output id="o-sfxval" for="o-sfxvol"></output></div>
+    <button class="toggle" id="o-buzz" hidden>Vibration</button>
+    <div id="appbox" hidden><h3>Als App</h3><p id="o-app"></p><button id="o-install" hidden>Quizzlings installieren</button></div>
+    <h3>Figuren</h3>
+    <div class="row" id="skinlist" role="group" aria-label="Figuren auswählen"></div>
+    <canvas id="skinview" aria-label="Vorschau aller Posen"></canvas>
+    <div class="row"><button id="s-load">Eigenes Spritesheet laden</button><button id="s-del" hidden>Eigene Figuren löschen</button><input type="file" id="s-file" accept="image/png,image/webp,image/jpeg" hidden></div>
+    <p id="s-msg" role="status"></p></div>
+</section>
+
+<section class="screen" id="scr-info" hidden>
+  <div class="page"><header><button class="back" data-i="left" aria-label="Zurück"></button><h2>Steuerung</h2></header>
+    <p>Quizzlings laufen immer geradeaus. Wähle unten einen Skill, tippe dann eine Figur an. Rette genug von ihnen, bevor die Zeit abläuft. Auch in der Pause kannst du schauen, zoomen und Skills verteilen.</p>
+    <ul id="about"></ul>
+    <div class="two howto"><div><h3>Maus und Tastatur</h3><dl class="keys"><div><dt>1 bis 8</dt><dd>Skill wählen</dd></div><div><dt>Mausrad, Q, E</dt><dd>Zoomen</dd></div><div><dt>0</dt><dd>Einpassen, 2x, Übersicht</dd></div><div><dt>Ziehen, Pfeile, W A D</dt><dd>Karte bewegen</dd></div><div><dt>Shift + Pfeil</dt><dd>Nur Links- oder Rechtsläufer</dd></div><div><dt>+ und −</dt><dd>Release Rate</dd></div><div><dt>P, Leertaste</dt><dd>Pause</dd></div><div><dt>F</dt><dd>Tempo 1x, 2x, 4x</dd></div><div><dt>S</dt><dd>Musik an oder aus</dd></div><div><dt>R</dt><dd>Level neu starten</dd></div><div><dt>Esc</dt><dd>Menü</dd></div></dl></div>
+    <div><h3>Touch</h3><dl class="keys"><div><dt>Tippen</dt><dd>Skill zuweisen</dd></div><div><dt>Gedrückt halten</dt><dd>Lupe zum genauen Zielen, Loslassen weist zu</dd></div><div><dt>Ein Finger zieht</dt><dd>Karte bewegen</dd></div><div><dt>Zwei Finger</dt><dd>Zoomen und bewegen</dd></div><div><dt>Minimap</dt><dd>Dorthin springen</dd></div><div><dt>Nuke doppelt</dt><dd>Alle sprengen und Level beenden</dd></div></dl></div></div>
+  </div>
+</section>
+<p id="fail" class="tag hot" hidden>Die Leveldaten konnten nicht geladen werden. Starte das Spiel über einen Webserver oder öffne quizzlings.html.</p>
+<script type="module" src="main.js"></script>
+</body>
+</html>
