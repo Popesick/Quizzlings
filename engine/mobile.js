@@ -17,14 +17,17 @@ export async function stayAwake(on) {
 }
 
 /** Zurück-Geste und Zurück-Taste: ein Schritt im Spiel statt aus der App. back() geht einen Bildschirm zurück. */
+// Eingebettet (iFrame, z. B. im Pubquiz-Tool) bleibt der Verlauf unangetastet: Safari überspringt dort den Eintrag des Spiels,
+// history.back() ginge dann auf der umgebenden Seite zurück und würde sie samt Spiel neu laden.
+const framed = (() => { try { return window.top !== window; } catch { return true; } })();
 let guard = false, skip = false;
 export function backGesture(back) {
-  if (!app) return;
+  if (!app || framed) return;
   guard = history.state?.quizzlings === 1;
   addEventListener('popstate', () => { if (skip) { skip = false; return; } guard = false; back(); });
 }
 export function atRoot(root) {
-  if (!app || root !== guard) return;
+  if (!app || framed || root !== guard) return;
   if (root) { guard = false; skip = true; history.back(); } else { history.pushState({ quizzlings: 1 }, ''); guard = true; }
 }
 
