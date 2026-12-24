@@ -1,5 +1,5 @@
 // Eigene Figuren: liest ein Spritesheet (8 × 8 Zellen, Aufbau wie SHEET), stellt frei und richtet alles an den Originalfiguren aus.
-import { SHEET, original } from './sprites.js';
+import { SHEET, original, painted } from './sprites.js';
 const box = (b, x, y, w = 1, h = 1) => { b.x0 = Math.min(b.x0, x); b.y0 = Math.min(b.y0, y); b.x1 = Math.max(b.x1, x + w); b.y1 = Math.max(b.y1, y + h); return b; };
 const none = () => ({ x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
 
@@ -87,10 +87,11 @@ export async function loadSkin(src, exact = false) {
   const d = g.getImageData(0, 0, w, h).data, { frames, missing } = parse(d, w, h, exact), skin = {};
   if (!frames.WALKER || missing.length > 8) throw Error('Darin erkenne ich keine 8 mal 8 Felder mit Figuren.');
   for (const [pose, list] of Object.entries(frames)) skin[pose] = list.map(({ px, b, ...f }) => {
-    const right = canvas(b.x1 - b.x0, b.y1 - b.y0), left = canvas(right.width, right.height), q = right.getContext('2d'), o = q.createImageData(right.width, right.height);
-    for (const p of px) { const i = p * 4, j = (((p / w | 0) - b.y0) * right.width + p % w - b.x0) * 4; o.data[j] = d[i]; o.data[j + 1] = d[i + 1]; o.data[j + 2] = d[i + 2]; o.data[j + 3] = d[i + 3]; }
-    q.putImageData(o, 0, 0);
-    const m = left.getContext('2d'); m.translate(left.width, 0); m.scale(-1, 1); m.drawImage(right, 0, 0);
+    const W = b.x1 - b.x0, H = b.y1 - b.y0, side = flip => {
+      const o = new ImageData(W, H);
+      for (const p of px) { const i = p * 4, x = p % w - b.x0, j = (((p / w | 0) - b.y0) * W + (flip ? W - 1 - x : x)) * 4; o.data[j] = d[i]; o.data[j + 1] = d[i + 1]; o.data[j + 2] = d[i + 2]; o.data[j + 3] = d[i + 3]; }
+      return painted(W, H, g => g.putImageData(o, 0, 0));
+    }, right = side(false), left = side(true);
     return { ...f, right, left };
   });
   return { skin, missing };

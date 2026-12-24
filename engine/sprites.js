@@ -35,14 +35,18 @@ function draw(p, pose, f) {
   }
 }
 
+/** Canvas, die nur einmal bemalt wird. Handys verwerfen beim App-Wechsel den Inhalt aller Canvas; sobald der Browser sie wieder freigibt, wird neu gemalt. */
+export function painted(w, h, paint) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); paint(g);
+  c.addEventListener('contextrestored', () => paint(g));
+  return c;
+}
 export function sprite(pose, frame, dir) {
   const k = pose + frame + (dir < 0 ? 'l' : 'r');
   let c = cache.get(k);
   if (!c) {
-    c = document.createElement('canvas');
-    c.width = CW; c.height = CH;
-    const g = c.getContext('2d');
-    draw((x, y, w, h, col) => { g.fillStyle = col; g.fillRect(dir < 0 ? OX - x - w : OX + x, OY + y, w, h); }, pose, frame);
+    c = painted(CW, CH, g => draw((x, y, w, h, col) => { g.fillStyle = col; g.fillRect(dir < 0 ? OX - x - w : OX + x, OY + y, w, h); }, pose, frame));
     cache.set(k, c);
   }
   return c;

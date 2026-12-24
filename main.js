@@ -88,6 +88,7 @@ async function boot() {
     view.preview($('b-map'), new Simulation(mapOf(l), l));
     show('brief');
   }
+  $('b-map').addEventListener('contextrestored', () => setTimeout(() => { if (screen === 'brief') view.preview($('b-map'), new Simulation(mapOf(level), level)); }, 200)); // erst nach Karte und Figuren
   const zoomKey = () => cam.vh > cam.vw ? 'zoomTall' : 'zoom'; // hochkant braucht mehr Überblick, deshalb getrennt gemerkt
   function start(l) {
     mode = 'play'; level = l; paused = false; acc = 0; armed = 0; target = null;

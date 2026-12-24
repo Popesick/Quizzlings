@@ -1,6 +1,6 @@
 // Canvas-2D-Renderer: Hintergrund, Terrain, Objekte, Figuren, Hervorhebung, Lupe, Minimap.
 import { hash } from './themes.js';
-import { drawQuizzling, drawExit, drawTrapdoor, customSkin } from './sprites.js';
+import { drawQuizzling, drawExit, drawTrapdoor, customSkin, painted } from './sprites.js';
 
 /** Einzelne Flammen und Fallen: animiert, füllen ihr Rechteck. */
 function drawFlame(g, h, tick) {
@@ -29,6 +29,7 @@ export class Renderer {
     this.canvas = canvas;
     this.g = canvas.getContext('2d');
     this.layer = document.createElement('canvas');
+    this.layer.addEventListener('contextrestored', () => { const t = this.sim?.terrain; if (t) { t.touch(0, 0); t.touch(t.w - 1, t.h - 1); } }); // Inhalt verloren, siehe painted()
     this.particles = [];
     this.time = 0;
   }
@@ -188,10 +189,9 @@ export class Renderer {
   }
 }
 
-function background(th) {
-  const W = 480, H = 168, c = document.createElement('canvas');
-  c.width = W; c.height = H;
-  const g = c.getContext('2d'), [top, bottom, far, near] = th.bg;
+const background = th => painted(480, 168, g => paintBackground(g, th));
+function paintBackground(g, th) {
+  const W = 480, H = 168, [top, bottom, far, near] = th.bg;
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, top); gr.addColorStop(1, bottom);
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
   const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); if (x + w > W) g.fillRect(x - W, y, w, h); };
@@ -213,5 +213,4 @@ function background(th) {
     case 'candy': for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(255,255,255,.5)'; const x = hash(i, 1) * W, y = 14 + hash(i, 2) * 50; for (const [a, b, q] of [[0, 0, 8], [9, 2, 6], [-9, 2, 6]]) { g.beginPath(); g.arc(x + a, y + b, q, 0, 7); g.fill(); } } hills(far, 108, 20, 2); hills(near, 132, 14, 5); break;
     case 'stars': dots(160, '#8fa3d6', 160); dots(24, '#ffffff', 120); g.fillStyle = '#28406e'; g.beginPath(); g.arc(120, 60, 34, 0, 7); g.fill(); g.fillStyle = '#35538a'; g.beginPath(); g.arc(112, 52, 24, 0, 7); g.fill(); r(66, 60, 108, 2, '#6d8bc4'); cols(near, 10, 16, 34, 110, 140, 2, (x, y, w) => { r(x + 4, y - 8, 2, 8, near); r(x + 4, y + 6, 3, 2, '#ffd86b'); }); break;
   }
-  return c;
 }

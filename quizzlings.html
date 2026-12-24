@@ -4341,14 +4341,18 @@ function draw(p, pose, f) {
   }
 }
 
+/** Canvas, die nur einmal bemalt wird. Handys verwerfen beim App-Wechsel den Inhalt aller Canvas; sobald der Browser sie wieder freigibt, wird neu gemalt. */
+function painted(w, h, paint) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); paint(g);
+  c.addEventListener('contextrestored', () => paint(g));
+  return c;
+}
 function sprite(pose, frame, dir) {
   const k = pose + frame + (dir < 0 ? 'l' : 'r');
   let c = cache.get(k);
   if (!c) {
-    c = document.createElement('canvas');
-    c.width = CW; c.height = CH;
-    const g = c.getContext('2d');
-    draw((x, y, w, h, col) => { g.fillStyle = col; g.fillRect(dir < 0 ? OX - x - w : OX + x, OY + y, w, h); }, pose, frame);
+    c = painted(CW, CH, g => draw((x, y, w, h, col) => { g.fillStyle = col; g.fillRect(dir < 0 ? OX - x - w : OX + x, OY + y, w, h); }, pose, frame));
     cache.set(k, c);
   }
   return c;
@@ -4439,14 +4443,14 @@ function drawTrapdoor(g, x, y, open, plain) {
   if (o < 8) { r(-12, 0 + (o >> 1), 12 - o, 2, '#ff8f78'); r(o, 0 + (o >> 1), 12 - o, 2, '#ff6b57'); }
   if (o) { r(-12, 0, 2, 2 + o, '#ff8f78'); r(10, 0, 2, 2 + o, '#c7402f'); }
 }
-return { sprite, SHEET, original, setSkin, customSkin, drawQuizzling, skillIcon, icon, drawExit, drawTrapdoor };
+return { painted, sprite, SHEET, original, setSkin, customSkin, drawQuizzling, skillIcon, icon, drawExit, drawTrapdoor };
 })();
 
 // ===== engine/renderer.js =====
 modules['engine/renderer.js'] = (() => {
 // Canvas-2D-Renderer: Hintergrund, Terrain, Objekte, Figuren, Hervorhebung, Lupe, Minimap.
 const { hash } = modules['engine/themes.js'];
-const { drawQuizzling, drawExit, drawTrapdoor, customSkin } = modules['engine/sprites.js'];
+const { drawQuizzling, drawExit, drawTrapdoor, customSkin, painted } = modules['engine/sprites.js'];
 
 /** Einzelne Flammen und Fallen: animiert, füllen ihr Rechteck. */
 function drawFlame(g, h, tick) {
@@ -4475,6 +4479,7 @@ class Renderer {
     this.canvas = canvas;
     this.g = canvas.getContext('2d');
     this.layer = document.createElement('canvas');
+    this.layer.addEventListener('contextrestored', () => { const t = this.sim?.terrain; if (t) { t.touch(0, 0); t.touch(t.w - 1, t.h - 1); } }); // Inhalt verloren, siehe painted()
     this.particles = [];
     this.time = 0;
   }
@@ -4634,10 +4639,9 @@ class Renderer {
   }
 }
 
-function background(th) {
-  const W = 480, H = 168, c = document.createElement('canvas');
-  c.width = W; c.height = H;
-  const g = c.getContext('2d'), [top, bottom, far, near] = th.bg;
+const background = th => painted(480, 168, g => paintBackground(g, th));
+function paintBackground(g, th) {
+  const W = 480, H = 168, [top, bottom, far, near] = th.bg;
   const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, top); gr.addColorStop(1, bottom);
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
   const r = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x, y, w, h); if (x + w > W) g.fillRect(x - W, y, w, h); };
@@ -4659,7 +4663,6 @@ function background(th) {
     case 'candy': for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(255,255,255,.5)'; const x = hash(i, 1) * W, y = 14 + hash(i, 2) * 50; for (const [a, b, q] of [[0, 0, 8], [9, 2, 6], [-9, 2, 6]]) { g.beginPath(); g.arc(x + a, y + b, q, 0, 7); g.fill(); } } hills(far, 108, 20, 2); hills(near, 132, 14, 5); break;
     case 'stars': dots(160, '#8fa3d6', 160); dots(24, '#ffffff', 120); g.fillStyle = '#28406e'; g.beginPath(); g.arc(120, 60, 34, 0, 7); g.fill(); g.fillStyle = '#35538a'; g.beginPath(); g.arc(112, 52, 24, 0, 7); g.fill(); r(66, 60, 108, 2, '#6d8bc4'); cols(near, 10, 16, 34, 110, 140, 2, (x, y, w) => { r(x + 4, y - 8, 2, 8, near); r(x + 4, y + 6, 3, 2, '#ffd86b'); }); break;
   }
-  return c;
 }
 return { Renderer };
 })();
@@ -4974,7 +4977,7 @@ return { Store, GROUPS, nextOf, firsts, findCode };
 // ===== engine/skins.js =====
 modules['engine/skins.js'] = (() => {
 // Eigene Figuren: liest ein Spritesheet (8 × 8 Zellen, Aufbau wie SHEET), stellt frei und richtet alles an den Originalfiguren aus.
-const { SHEET, original } = modules['engine/sprites.js'];
+const { SHEET, original, painted } = modules['engine/sprites.js'];
 const box = (b, x, y, w = 1, h = 1) => { b.x0 = Math.min(b.x0, x); b.y0 = Math.min(b.y0, y); b.x1 = Math.max(b.x1, x + w); b.y1 = Math.max(b.y1, y + h); return b; };
 const none = () => ({ x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 });
 
@@ -5062,10 +5065,11 @@ async function loadSkin(src, exact = false) {
   const d = g.getImageData(0, 0, w, h).data, { frames, missing } = parse(d, w, h, exact), skin = {};
   if (!frames.WALKER || missing.length > 8) throw Error('Darin erkenne ich keine 8 mal 8 Felder mit Figuren.');
   for (const [pose, list] of Object.entries(frames)) skin[pose] = list.map(({ px, b, ...f }) => {
-    const right = canvas(b.x1 - b.x0, b.y1 - b.y0), left = canvas(right.width, right.height), q = right.getContext('2d'), o = q.createImageData(right.width, right.height);
-    for (const p of px) { const i = p * 4, j = (((p / w | 0) - b.y0) * right.width + p % w - b.x0) * 4; o.data[j] = d[i]; o.data[j + 1] = d[i + 1]; o.data[j + 2] = d[i + 2]; o.data[j + 3] = d[i + 3]; }
-    q.putImageData(o, 0, 0);
-    const m = left.getContext('2d'); m.translate(left.width, 0); m.scale(-1, 1); m.drawImage(right, 0, 0);
+    const W = b.x1 - b.x0, H = b.y1 - b.y0, side = flip => {
+      const o = new ImageData(W, H);
+      for (const p of px) { const i = p * 4, x = p % w - b.x0, j = (((p / w | 0) - b.y0) * W + (flip ? W - 1 - x : x)) * 4; o.data[j] = d[i]; o.data[j + 1] = d[i + 1]; o.data[j + 2] = d[i + 2]; o.data[j + 3] = d[i + 3]; }
+      return painted(W, H, g => g.putImageData(o, 0, 0));
+    }, right = side(false), left = side(true);
     return { ...f, right, left };
   });
   return { skin, missing };
@@ -5254,6 +5258,7 @@ async function boot() {
     view.preview($('b-map'), new Simulation(mapOf(l), l));
     show('brief');
   }
+  $('b-map').addEventListener('contextrestored', () => setTimeout(() => { if (screen === 'brief') view.preview($('b-map'), new Simulation(mapOf(level), level)); }, 200)); // erst nach Karte und Figuren
   const zoomKey = () => cam.vh > cam.vw ? 'zoomTall' : 'zoom'; // hochkant braucht mehr Überblick, deshalb getrennt gemerkt
   function start(l) {
     mode = 'play'; level = l; paused = false; acc = 0; armed = 0; target = null;
